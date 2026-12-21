@@ -9,7 +9,8 @@
     "dev": "concurrently \"npm run dev:client\" \"npm run dev:server\"",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test server/contentCalendar.test.js"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.1",

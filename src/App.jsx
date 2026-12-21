@@ -12,6 +12,7 @@ import Onboarding from "./components/Onboarding";
 import Search from "./components/Search";
 import Analytics from "./components/Analytics";
 import Schedule from "./components/Schedule";
+import ContentCalendar from "./components/ContentCalendar";
 
 const BACKEND_URL = "http://localhost:5001";
 
@@ -397,6 +398,7 @@ export default function App() {
           {activeView === "analytics" && (
             <Analytics setActiveView={setActiveView} />
           )}
+          {activeView === "approvals" && <ContentCalendar />}
           {activeView === "schedule" && (
             <Schedule setActiveView={setActiveView} />
           )}

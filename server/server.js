@@ -5,6 +5,7 @@ import { Composio } from '@composio/core';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { createStore, seedPlan } from './contentCalendar.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -222,7 +223,7 @@ app.post('/api/instagram/publish', async (req, res) => {
 // ----------------------------------------------------
 
 app.get('/api/posts/scheduled', (req, res) => {
-  const posts = loadScheduledPosts();
+  const posts = loadScheduledPosts().map(({ apiKey, ...post }) => post);
   res.json({ success: true, posts });
 });
 
@@ -247,7 +248,8 @@ app.post('/api/posts/schedule', (req, res) => {
 
   posts.push(newPost);
   saveScheduledPosts(posts);
-  res.json({ success: true, post: newPost });
+  const { apiKey: _key, ...safePost } = newPost;
+  res.json({ success: true, post: safePost });
 });
 
 app.delete('/api/posts/schedule/:id', (req, res) => {
@@ -267,6 +269,35 @@ app.delete('/api/posts/schedule/:id', (req, res) => {
   saveScheduledPosts(posts);
   res.json({ success: true });
 });
+
+
+// ----------------------------------------------------
+// 2b. CONTENT CALENDAR + DRAFT APPROVAL (no external APIs)
+// Operator drafts -> owner approves/rejects -> only approved can schedule.
+// ----------------------------------------------------
+const contentStore = createStore(path.join(__dirname, 'content_calendar.json'));
+const reply = (res, result, okStatus = 200) =>
+  result.errors
+    ? res.status(result.status || 400).json({ success: false, errors: result.errors })
+    : res.status(okStatus).json({ success: true, item: result.item });
+
+app.get('/api/content', (req, res) => res.json({
+  success: true,
+  items: contentStore.list({ status: req.query.status, clientName: req.query.clientName }),
+  summary: contentStore.summary(),
+}));
+app.get('/api/content/calendar', (req, res) => res.json({ success: true, days: contentStore.calendar() }));
+app.post('/api/content', (req, res) => reply(res, contentStore.create(req.body, req.body?.actor), 201));
+app.post('/api/content/seed-plan', (req, res) => {
+  const plan = seedPlan(req.body || {});
+  const created = plan.map((draft) => contentStore.create(draft, req.body?.actor));
+  const failed = created.filter((r) => r.errors);
+  if (failed.length) return res.status(400).json({ success: false, errors: failed.flatMap((r) => r.errors) });
+  res.status(201).json({ success: true, items: created.map((r) => r.item) });
+});
+app.patch('/api/content/:id', (req, res) => reply(res, contentStore.update(req.params.id, req.body, req.body?.actor)));
+app.post('/api/content/:id/transition', (req, res) =>
+  reply(res, contentStore.transition(req.params.id, req.body?.action, req.body || {})));
 
 // ----------------------------------------------------
 // 3. INSTAGRAM INSIGHTS (REAL DATA)

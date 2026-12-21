@@ -52,6 +52,11 @@ const mainNavItems = [
     icon: <SvgIcon src={calendarIcon} alt="Schedule" />,
   },
   {
+    id: "approvals",
+    label: "Approvals",
+    icon: <SvgIcon src={calendarIcon} alt="Approvals" />,
+  },
+  {
     id: "autopilot",
     label: "Autopilot",
     icon: <SvgIcon src={autopilotIcon} alt="Autopilot" />,

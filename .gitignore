@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local runtime data (may contain client drafts / keys) — never commit
+server/content_calendar.json
+server/scheduled_posts.json
+.env
